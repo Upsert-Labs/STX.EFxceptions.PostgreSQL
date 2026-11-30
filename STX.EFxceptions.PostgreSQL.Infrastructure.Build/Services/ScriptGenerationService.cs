@@ -50,6 +50,11 @@ namespace STX.EFxceptions.PostgreSQL.Infrastructure.Build.Services
                                     "POSTGRESQL_CONNECTION_STRING",
                                     "Host=localhost;Port=5432;Database=stx_efxceptions_postgresql_tests;"
                                         + "Username=postgres;Password=postgres"
+                                },
+                                {
+                                    "POSTGRESQL_IDENTITY_CONNECTION_STRING",
+                                    "Host=localhost;Port=5432;Database=stx_efxceptions_identity_postgresql_tests;"
+                                        + "Username=postgres;Password=postgres"
                                 }
                             },
 
@@ -80,7 +85,9 @@ namespace STX.EFxceptions.PostgreSQL.Infrastructure.Build.Services
                                         + "-e POSTGRES_DB=stx_efxceptions_postgresql_tests postgres:17 "
                                         + "&& timeout 60 bash -c 'until docker exec postgres "
                                         + "pg_isready -h 127.0.0.1 -U postgres -d stx_efxceptions_postgresql_tests; "
-                                        + "do sleep 1; done'"
+                                        + "do sleep 1; done' "
+                                        + "&& docker exec postgres createdb -U postgres "
+                                        + "stx_efxceptions_identity_postgresql_tests"
                                 },
 
                                 new RestoreTask
