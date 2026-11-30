@@ -43,5 +43,36 @@ namespace STX.EFxceptions.PostgreSQL.Base.Tests.Unit.Services.Foundations
 
             this.postgreSqlErrorBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public void ShouldThrowDbUpdateExceptionIfInnerExceptionIsNotNpgSqlException()
+        {
+            // given: EF's SaveChanges() calls the SaveChanges(bool) overload, and
+            // DbContextBase overrides both, so an exception already translated by the inner
+            // call reaches the service a second time, wrapping a non-PostgreSQL exception.
+            string randomErrorMessage = CreateRandomErrorMessage();
+            var alreadyTranslatedException = new DbUpdateException(message: randomErrorMessage);
+
+            var dbUpdateException = new DbUpdateException(
+                message: randomErrorMessage,
+                innerException: alreadyTranslatedException);
+
+            DbUpdateException expectedDbUpdateException = dbUpdateException;
+
+            // when
+            DbUpdateException actualDbUpdateException =
+                Assert.Throws<DbUpdateException>(() =>
+                    this.postgreSqlEFxceptionService
+                        .ThrowMeaningfulException(dbUpdateException));
+
+            // then
+            actualDbUpdateException.Should().BeSameAs(expectedDbUpdateException);
+
+            this.postgreSqlErrorBrokerMock.Verify(broker =>
+                broker.GetErrorCode(It.IsAny<NpgsqlException>()),
+                    Times.Never);
+
+            this.postgreSqlErrorBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }

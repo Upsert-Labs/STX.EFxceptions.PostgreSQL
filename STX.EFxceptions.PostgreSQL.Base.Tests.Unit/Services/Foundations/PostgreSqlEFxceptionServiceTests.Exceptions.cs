@@ -281,5 +281,61 @@ namespace STX.EFxceptions.PostgreSQL.Base.Tests.Unit.Services.Foundations
 
             this.postgreSqlErrorBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public void ShouldThrowDuplicateKeyPostgreSqlException()
+        {
+            // given
+            string postgreSqlDuplicateKeyErrorCode = "23505";
+            string randomErrorMessage = CreateRandomErrorMessage();
+
+            NpgsqlException duplicateKeyExceptionThrown =
+                CreatePostgreSqlException(
+                    message: randomErrorMessage,
+                    errorCode: postgreSqlDuplicateKeyErrorCode);
+
+            string randomDbUpdateExceptionMessage = CreateRandomErrorMessage();
+
+            var dbUpdateException = new DbUpdateException(
+                message: randomDbUpdateExceptionMessage,
+                innerException: duplicateKeyExceptionThrown);
+
+            var duplicateKeyPostgreSqlException =
+                new DuplicateKeyPostgreSqlException(
+                    message: duplicateKeyExceptionThrown.Message);
+
+            var expectedDuplicateKeyException =
+                new DuplicateKeyException(
+                    message: duplicateKeyPostgreSqlException.Message,
+                    innerException: duplicateKeyPostgreSqlException);
+
+            this.postgreSqlErrorBrokerMock.Setup(broker =>
+                broker.GetErrorCode(duplicateKeyExceptionThrown))
+                    .Returns(postgreSqlDuplicateKeyErrorCode);
+
+            // when
+            DuplicateKeyException actualDuplicateKeyException =
+                Assert.Throws<DuplicateKeyException>(() =>
+                    this.postgreSqlEFxceptionService
+                        .ThrowMeaningfulException(dbUpdateException));
+
+            // then
+            actualDuplicateKeyException.Should()
+                .BeEquivalentTo(
+                expectation: expectedDuplicateKeyException,
+                config: options => options
+                    .Excluding(ex => ex.TargetSite)
+                    .Excluding(ex => ex.StackTrace)
+                    .Excluding(ex => ex.Source)
+                    .Excluding(ex => ex.InnerException.TargetSite)
+                    .Excluding(ex => ex.InnerException.StackTrace)
+                    .Excluding(ex => ex.InnerException.Source));
+
+            this.postgreSqlErrorBrokerMock.Verify(broker => broker
+                .GetErrorCode(duplicateKeyExceptionThrown),
+                    Times.Once());
+
+            this.postgreSqlErrorBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }

@@ -40,7 +40,18 @@ namespace STX.EFxceptions.PostgreSQL.Infrastructure.Build.Services
                         new Job
                         {
                             Name = "Build",
-                            RunsOn = BuildMachines.WindowsLatest,
+                            RunsOn = BuildMachines.UbuntuLatest,
+
+                            // The acceptance tests run against a real PostgreSQL (see
+                            // EFxceptionsContextTests), started below.
+                            EnvironmentVariables = new Dictionary<string, string>
+                            {
+                                {
+                                    "POSTGRESQL_CONNECTION_STRING",
+                                    "Host=localhost;Port=5432;Database=stx_efxceptions_postgresql_tests;"
+                                        + "Username=postgres;Password=postgres"
+                                }
+                            },
 
                             Steps = new List<GithubTask>
                             {
@@ -57,6 +68,19 @@ namespace STX.EFxceptions.PostgreSQL.Infrastructure.Build.Services
                                     {
                                         DotNetVersion = "8.0.302"
                                     }
+                                },
+
+                                new GithubTask
+                                {
+                                    Name = "Start PostgreSQL",
+
+                                    Run =
+                                        "docker run -d --name postgres -p 5432:5432 "
+                                        + "-e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres "
+                                        + "-e POSTGRES_DB=stx_efxceptions_postgresql_tests postgres:17 "
+                                        + "&& timeout 60 bash -c 'until docker exec postgres "
+                                        + "pg_isready -h 127.0.0.1 -U postgres -d stx_efxceptions_postgresql_tests; "
+                                        + "do sleep 1; done'"
                                 },
 
                                 new RestoreTask

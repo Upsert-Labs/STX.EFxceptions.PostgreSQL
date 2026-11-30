@@ -3,6 +3,7 @@
 // ----------------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace STX.EFxceptions.PostgreSQL.Base.Services.Foundations
 {
@@ -10,7 +11,7 @@ namespace STX.EFxceptions.PostgreSQL.Base.Services.Foundations
     {
         public void ValidateInnerException(DbUpdateException dbUpdateException)
         {
-            if (dbUpdateException.InnerException == null)
+            if (dbUpdateException.InnerException is not NpgsqlException)
             {
                 throw dbUpdateException;
             }

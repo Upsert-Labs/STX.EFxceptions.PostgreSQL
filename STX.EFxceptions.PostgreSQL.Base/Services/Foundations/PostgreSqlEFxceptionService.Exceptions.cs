@@ -41,6 +41,12 @@ namespace STX.EFxceptions.PostgreSQL.Base.Services.Foundations
                     message: duplicateKeyWithUniqueIndexPostgreSqlException.Message,
                     innerException: duplicateKeyWithUniqueIndexPostgreSqlException);
             }
+            catch (DuplicateKeyPostgreSqlException duplicateKeyPostgreSqlException)
+            {
+                throw new DuplicateKeyException(
+                    message: duplicateKeyPostgreSqlException.Message,
+                    innerException: duplicateKeyPostgreSqlException);
+            }
         }
 
         private void ConvertAndThrowMeaningfulException(string sqlErrorCode, string message)
@@ -58,6 +64,8 @@ namespace STX.EFxceptions.PostgreSQL.Base.Services.Foundations
 
                 case "42710":
                     throw new DuplicateKeyWithUniqueIndexPostgreSqlException(message);
+                case "23505":
+                    throw new DuplicateKeyPostgreSqlException(message);
             }
         }
     }
