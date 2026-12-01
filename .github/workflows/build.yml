@@ -1,15 +1,24 @@
 name: Build
+# Cost control (owner, 1 December 2026): the org's free GitHub Actions minutes are shared by every repo, so
+# CI runs once per pull request, when it is ready for review (no second run on main after the merge), not
+# when only Markdown changes, a newer push cancels the run still going, and every job has a time cap.
 on:
-  push:
-    branches:
-    - main
   pull_request:
     branches:
     - main
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+    - '**/*.md'
+  workflow_dispatch:
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     name: Build
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
     - name: Check out
       uses: actions/checkout@v3
@@ -31,6 +40,7 @@ jobs:
   add_tag:
     name: Tag and Release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs:
     - build
     if: >-
